@@ -1,6 +1,6 @@
 {
   "name": "limtec-product-mcp",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "MCP server: Lim-Tec screw jack, servo electric cylinder and linear actuator selection with order codes, engineering checks and public reference prices (CNY + USD conversion)",
   "keywords": [
     "mcp",
@@ -14,7 +14,15 @@
     "selection",
     "sizing",
     "lifting",
-    "industrial-automation"
+    "industrial-automation",
+    "螺旋升降机",
+    "丝杆升降机",
+    "升降机选型",
+    "电动缸选型",
+    "电缸选型",
+    "电动推杆",
+    "伺服电缸",
+    "直线传动"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "bin": {

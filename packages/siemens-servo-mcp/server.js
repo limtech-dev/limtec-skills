@@ -25,7 +25,7 @@ const readline = require('readline');
 const ROOT = __dirname;
 const SELECT = path.join(ROOT, 'scripts', 'select.js');
 const REF = path.join(ROOT, 'references');
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 
 const TOOLS = [
   {

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select Siemens Servo Motors with AI Assistants (Claude, Cursor) — MCP Server Guide</title>
+<meta name="description" content="Use the siemens-servo-mcp MCP server with Claude Desktop, Cursor, Cline or any MCP client to size Siemens servo motors and drives with real order numbers — no hallucinated part codes. Setup, example prompts and output.">
+<link rel="canonical" href="https://limtech-dev.github.io/limtec-skills/guides/select-siemens-servo-with-ai.html">
+<link rel="alternate" hreflang="en" href="https://limtech-dev.github.io/limtec-skills/guides/select-siemens-servo-with-ai.html">
+<link rel="alternate" hreflang="x-default" href="https://limtech-dev.github.io/limtec-skills/guides/select-siemens-servo-with-ai.html">
+<style>
+:root{--ink:#182430;--mut:#5b6b7b;--acc:#0e7a4f;--line:#e3e8ee;--bg:#f6f8fa}
+*{box-sizing:border-box}body{margin:0;font:16px/1.75 -apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff}
+main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;line-height:1.3;margin:.2em 0 .4em}h2{font-size:22px;margin:2em 0 .6em;border-bottom:2px solid var(--line);padding-bottom:.3em}
+.meta{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+code,pre{background:var(--bg);border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+code{padding:2px 6px}pre{padding:14px;overflow:auto}
+.cta{display:inline-block;background:var(--acc);color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600;margin:8px 0}
+.note{background:var(--bg);border-left:4px solid var(--acc);padding:12px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;color:var(--mut);font-size:14px}
+footer a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<p class="meta">Updated December 2026 · Lim-Tec engineering team · 8 min read</p>
+<h1>Selecting Siemens Servo Motors with AI Assistants (Claude, Cursor, Cline)</h1>
+
+<p>Ask a generic chatbot "pick me a Siemens servo motor for 5 kN at 200 mm/s on a 500 mm stroke" and you will usually get a plausible-looking but <strong>invented order number</strong>. Siemens order codes carry dozens of encoded options (encoder variant, flange, shaft tolerance, brake, connector) — exactly the kind of structured detail language models fabricate confidently.</p>
+<p>The fix is MCP (Model Context Protocol): an open standard that lets AI assistants call <strong>real tools with real data</strong>. This guide shows how to connect the free <code>siemens-servo-mcp</code> server to your AI client and get correct, orderable results.</p>
+
+<h2 id="what">1. What you get</h2>
+<ul>
+<li><strong>select_servo</strong> — duty point in (power/speed or thrust/stroke for linear axes), matched SIMOTICS motor + SINAMICS drive out, with the <em>full order number including all option suffixes</em>.</li>
+<li><strong>lookup_price</strong> — public USD reference price for a specific Siemens order number, tax included.</li>
+<li>Data set: ~160 servo motors across 1FL6 (V90), 1FL2 (S200), 1FK2 (S210), 1FK7/1FT7/1PH8 (S120), plus drives, cables and connectors — 699 priced order numbers.</li>
+</ul>
+
+<h2 id="setup">2. One-command setup</h2>
+<p>Requires Node.js ≥ 18. Pick your client:</p>
+<h3>Claude Desktop / Claude Code</h3>
+<pre>claude mcp add siemens-servo -- npx -y siemens-servo-mcp@latest</pre>
+<h3>Cursor / Cline / any MCP client (manual config)</h3>
+<pre>{
+  "mcpServers": {
+    "siemens-servo": {
+      "command": "npx",
+      "args": ["-y", "siemens-servo-mcp@latest"]
+    }
+  }
+}</pre>
+<p>The server is read-only (<code>readOnlyHint: true</code>), makes no network calls, and runs entirely on your machine. It is listed in the <a href="https://registry.modelcontextprotocol.io/">official MCP Registry</a> as <code>io.github.limtech-dev/siemens-servo-mcp</code>.</p>
+
+<h2 id="prompts">3. Example prompts that work</h2>
+<pre>User: I need a servo axis: 1.5 kW at 3000 rpm with a holding brake,
+      PROFINET connected. Give me motor + drive + cables with order numbers.
+
+AI:   → calls select_servo { power_kw: 1.5, rpm: 3000, brake: true, drive: "S210" }
+   ← returns 1FK2206-4AF10-1MA0 (motor), 6SL5310-1BE13-5DF1 (drive),
+      6FX5002-8QN11-1FA0 (power cable) — complete order codes.</pre>
+<p>Other prompts to try: "what is the reference price for 1FL2102-4AF01-1SB0?", "pick a 0.59 kW 2000 rpm motor for a V90 system", "match a 1FT7 motor to a CU310-2PN".</p>
+
+<h2 id="limits">4. Honest limitations</h2>
+<ul>
+<li>Prices are <strong>indicative USD reference prices</strong>, not a binding quotation.</li>
+<li>The engine sizes the motor mechanically; your machine's real duty profile is still your responsibility — see our <a href="siemens-servo-selection-guide.html">full sizing guide</a>.</li>
+<li>Chinese-language web version with more options: <a href="https://siemens-servo-selector.app.workbuddy.host/?sharecode=M75HT722U2&amp;lang=en&amp;utm_source=github-pages&amp;utm_medium=organic&amp;utm_campaign=ai-guide">free online selector</a> (no install needed).</li>
+</ul>
+
+<h2 id="links">5. Package links</h2>
+<table>
+<tr><th>Channel</th><th>Link</th></tr>
+<tr><td>npm</td><td><a href="https://www.npmjs.com/package/siemens-servo-mcp">siemens-servo-mcp</a></td></tr>
+<tr><td>Official MCP Registry</td><td><code>io.github.limtech-dev/siemens-servo-mcp</code></td></tr>
+<tr><td>GitHub (source, open data)</td><td><a href="https://github.com/limtech-dev/limtec-skills">github.com/limtech-dev/limtec-skills</a></td></tr>
+<tr><td>Companion MCP for Lim-Tec screw jacks / cylinders / actuators</td><td><a href="https://www.npmjs.com/package/limtec-product-mcp">limtec-product-mcp</a></td></tr>
+</table>
+
+<div class="note"><strong>Why we publish this free:</strong> Lim-Tec (Beijing) Transmission Equipment Co., Ltd. builds screw jacks, servo electric cylinders and linear actuators. If your AI-serviced project needs a complete linear axis — screw jack, electric cylinder with matched Siemens drive — <a href="https://limtec-cad-models.app.workbuddy.host/?sharecode=SOD467H7ZK&amp;utm_source=github-pages&amp;utm_medium=organic&amp;utm_campaign=ai-guide">our product selector</a> covers that too.</div>
+
+<footer>
+<p>© Lim-Tec (Beijing) Transmission Equipment Co., Ltd. · Siemens, SIMOTICS and SINAMICS are trademarks of Siemens AG; this independent guide is not affiliated with or endorsed by Siemens AG.</p>
+<p><a href="/limtec-skills/">← Back to the selector overview</a></p>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>西门子伺服电机选型指南（2026 完整版）：V90 / S200 / S210 / S120 怎么选</title>
+<meta name="description" content="西门子伺服电机选型全流程：负载扭矩计算、惯量比、转速裕量、负载率校核、抱闸与编码器选择，以及 1FL6/1FL2/1FK2/1FK7/1FT7 与 SINAMICS V90/S200/S210/S120 驱动的匹配规则。附免费在线选型工具。">
+<link rel="canonical" href="https://limtech-dev.github.io/limtec-skills/zh/servo-selection-guide.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://limtech-dev.github.io/limtec-skills/zh/servo-selection-guide.html">
+<link rel="alternate" hreflang="en" href="https://limtech-dev.github.io/limtec-skills/guides/siemens-servo-selection-guide.html">
+<link rel="alternate" hreflang="x-default" href="https://limtech-dev.github.io/limtec-skills/guides/siemens-servo-selection-guide.html">
+<style>
+:root{--ink:#182430;--mut:#5b6b7b;--acc:#0e7a4f;--line:#e3e8ee;--bg:#f6f8fa}
+*{box-sizing:border-box}body{margin:0;font:16px/1.8 -apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff}
+main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;line-height:1.35;margin:.2em 0 .4em}h2{font-size:21px;margin:2em 0 .6em;border-bottom:2px solid var(--line);padding-bottom:.3em}
+.meta{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+code,pre{background:var(--bg);border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+code{padding:2px 6px}pre{padding:14px;overflow:auto}
+.cta{display:inline-block;background:var(--acc);color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600;margin:8px 0}
+.note{background:var(--bg);border-left:4px solid var(--acc);padding:12px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;color:var(--mut);font-size:14px}
+footer a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<p class="meta">2026 年 12 月更新 · 力姆泰克工程师整理 · 阅读约 10 分钟</p>
+<h1>西门子伺服电机选型指南（2026 完整版）</h1>
+
+<p>西门子伺服选型本质上是<strong>五个数字</strong>的问题：负载扭矩、负载惯量、所需转速、负载率、机械接口。这五个数算对了，其余的——驱动器、电缆、抱闸、编码器——都是顺水推舟。本文按工程实际流程走一遍，并把 SIMOTICS 各电机家族（1FL6/1FL2/1FK2/1FK7/1FT7/1PH8）与 SINAMICS 驱动（V90/S200/S210/S120）的对应关系一次讲清。</p>
+
+<h2>一、先定家族：哪套组合适合你的机器</h2>
+<table>
+<tr><th>电机家族</th><th>功率范围</th><th>驱动</th><th>典型场景</th></tr>
+<tr><td><strong>1FL6 + V90</strong></td><td>0.05–2 kW</td><td>V90（脉冲/PROFINET）</td><td>成本敏感的单轴运动：包装、送料、木工</td></tr>
+<tr><td><strong>1FL2 + S200</strong></td><td>0.05–1 kW</td><td>S200（EtherCAT）</td><td>紧凑型单轴伺服，脉冲定位</td></tr>
+<tr><td><strong>1FK2 + S210</strong></td><td>0.05–1 kW</td><td>S210（PROFINET/EtherCAT）</td><td>高动态紧凑轴，单电缆连接、OTONI 编码器</td></tr>
+<tr><td><strong>1FK7/1FT7/1PH8 + S120</strong></td><td>0.1–90 kW 以上</td><td>S120（CU310-2/CU320-2）</td><td>多轴联动、集中运动控制、大扭矩</td></tr>
+</table>
+<p>经验口诀：<strong>单轴求省 → V90/S200；高动态求紧凑 → S210；多轴联动或大功率 → S120</strong>。</p>
+
+<h2>二、负载扭矩：算准再加裕量</h2>
+<pre>T_需求 = T_负载 + T_摩擦 + T_加速</pre>
+<ul>
+<li><strong>T_负载</strong>：工艺本身需要的扭矩（垂直轴的重力矩、主轴切削扭矩等）。</li>
+<li><strong>T_摩擦</strong>：减速机/丝杠/导轨的效率损失。滚珠丝杠传到电机端的扭矩约为 <code>F·p/(2π·η·i)</code>，F 为推力（N），p 为导程（m），i 为减速比。</li>
+<li><strong>T_加速</strong>：<code>J_total·α</code>，把总惯量加起来的那部分。</li>
+</ul>
+<p>选型判据：<strong>连续扭矩 ≤ 电机额定扭矩</strong>，<strong>峰值扭矩 ≤ 电机最大扭矩的 70–80%</strong>——留给电网电压波动和刀具磨损。</p>
+
+<h2>三、惯量比：最容易算错的数</h2>
+<p>负载惯量与电机转子惯量之比建议控制在 <strong>10:1 以内</strong>（低动态场合可放宽到 20:1）。比例过大的后果是超调、整定时间长、异响爬行——这些不是驱动器调参能根治的。惯量比超了就加减速机：反射到电机侧的负载惯量按 i² 缩小，哪怕 3:1 的减速机也效果显著。</p>
+
+<h2>四、转速与裕量</h2>
+<ul>
+<li>丝杠轴电机转速 <code>n = 60·v/(p·i)</code>，再留裕量；峰值工作点不超过电机最大转速的 90%。</li>
+<li>注意驱动母线电压：380V 与 480V 系统下同一台电机可达的最高转速不同。</li>
+<li>垂直轴下行时电机发电，驱动器必须具备再生回馈能力。</li>
+</ul>
+
+<h2>五、负载率与发热校核</h2>
+<p>伺服选型归根结底是热校核。S1（连续）下合适的电机，在快速 S5 循环（起停振荡负载）下可能过热。做法：对每个循环段算「扭矩×时间」的均方根值，与额定扭矩比较。短时大加速度的工况往往峰值扭矩没问题、RMS 校核不过关。</p>
+
+<h2>六、机械接口与选项</h2>
+<ul>
+<li><strong>法兰与轴</strong>：IMB5/V1/V3 安装；轴公差 N/k，带键或无键（光轴+胀紧套）。</li>
+<li><strong>抱闸</strong>：垂直轴必配。抱闸是保持制动器，不是服务制动器，只按静载校核。</li>
+<li><strong>编码器</strong>：绝对值多圈（如 12 位多圈+驱动器接口、单电缆）适合长行程免回零；增量式便宜但上电要回零。</li>
+<li><strong>防护等级</strong>：IP64 覆盖大多数车间粉尘；冲洗工况 IP67。</li>
+</ul>
+
+<h2>七、驱动器与电缆匹配</h2>
+<p>驱动器按<strong>连续/峰值电流和母线电压</strong>选，不是按 kW——同样功率的两台电机因转速/扭矩点不同可能要用不同驱动器。电缆长度超过约 20 m 常需降额或使用预制 MOTION-CONNECT 电缆（6FX5002 系列）并确认接头形式。</p>
+<p>一根轴的完整 BOM：电机 + 控制单元 + 动力电缆 + 编码器/信号电缆（+ 抱闸电缆；S120 还要确认 CF 卡固件版本）。</p>
+
+<h2>八、造成返工最多的五个坑</h2>
+<ol>
+<li>按 kW 选型，不看扭矩–转速工作点。</li>
+<li>忽略惯量比，然后永远在调参。</li>
+<li>忘带抱闸轴长——法兰装得进去，机身装不下。</li>
+<li>垂直轴用增量编码器，上电回零成了工艺灾难。</li>
+<li>驱动器不带 CF 卡/固件许可，或电缆接头形式（直头/弯头、DESINA、抱闸线）没确认。</li>
+</ol>
+
+<h2>九、不想手算？用免费在线选型工具</h2>
+<p>输入工况点（推力/扭矩、转速、行程、负载率），工具直接返回匹配的 SIMOTICS 电机<strong>完整订货号</strong>、配套驱动、预配电缆与参考单价，可导出 PDF 报价单当天发采购。覆盖 V90（1FL6）、S200（1FL2）、S210（1FK2）、S120（1FK7/1FT7/1PH8）全家族。</p>
+<p><a class="cta" href="https://siemens-servo-selector.app.workbuddy.host/?sharecode=M75HT722U2&amp;utm_source=github-pages&amp;utm_medium=organic&amp;utm_campaign=servo-guide-zh">打开免费西门子伺服选型工具 →</a></p>
+<p class="meta">用 AI 的工程师：同一引擎已做成 MCP 服务器，Claude/Cursor 可直连——npm 包 <a href="https://www.npmjs.com/package/siemens-servo-mcp">siemens-servo-mcp</a>（官方 MCP Registry 收录：io.github.limtech-dev/siemens-servo-mcp）。</p>
+
+<div class="note"><strong>关于力姆泰克：</strong>力姆泰克（北京）传动设备股份有限公司生产螺旋升降机、伺服电动缸与直线推杆，并为自动化社区免费维护本选型工具。需要完整直线轴方案（伺服电缸 + 匹配西门子驱动）请访问 <a href="https://limtec-cad-models.app.workbuddy.host/?sharecode=SOD467H7ZK&amp;utm_source=github-pages&amp;utm_medium=organic&amp;utm_campaign=servo-guide-zh">limtec-cad-models.app.workbuddy.host</a>。</div>
+
+<footer>
+<p>版权归 力姆泰克（北京）传动设备股份有限公司 所有 · Siemens/SIMOTICS/SINAMICS 为西门子公司商标，本文为独立工程指南，与西门子无隶属关系。</p>
+<p><a href="/limtec-skills/zh/">← 返回选型工具中文导航</a></p>
+</footer>
+</main>
+</body>
+</html>
